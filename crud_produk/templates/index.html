@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD Produk - JWP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020c06; --surface: #040f08; --card: #061410; --border: #0a2a14;
+      --neon: #00ff41; --neon2: #00e5ff; --neon3: #aaff00;
+      --red: #ff3860; --gold: #ffd700; --muted: #2a5a35; --text: #c8ffda;
+      --radius: 4px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Rajdhani', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 10% 0%, rgba(0,255,65,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 30% at 90% 100%, rgba(0,229,255,0.05) 0%, transparent 50%);
+    }
+    /* Scanline overlay */
+    body::after {
+      content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+      pointer-events: none; z-index: 9999;
+    }
+
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--neon);
+      box-shadow: 4px 0 20px rgba(0,255,65,0.1);
+      padding: 28px 16px; display: flex; flex-direction: column; gap: 6px; z-index: 100;
+    }
+    .logo {
+      font-family: 'Orbitron', monospace; font-size: 1rem; font-weight: 900;
+      color: var(--neon); padding: 0 12px 22px;
+      border-bottom: 1px solid var(--border); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 10px;
+      text-shadow: 0 0 10px rgba(0,255,65,0.8);
+      letter-spacing: 0.1em;
+    }
+    .logo-dot {
+      width: 32px; height: 32px; border-radius: var(--radius);
+      border: 1px solid var(--neon);
+      background: rgba(0,255,65,0.1);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+      box-shadow: 0 0 12px rgba(0,255,65,0.4);
+    }
+    .nav-item {
+      padding: 10px 14px; border-radius: var(--radius); font-size: 0.9rem; font-weight: 600;
+      color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 10px;
+      transition: all 0.2s; text-decoration: none; letter-spacing: 0.05em;
+      font-family: 'Rajdhani', sans-serif; border: 1px solid transparent;
+    }
+    .nav-item.active {
+      background: rgba(0,255,65,0.08); color: var(--neon);
+      border-color: rgba(0,255,65,0.3);
+      text-shadow: 0 0 8px rgba(0,255,65,0.6);
+    }
+    .nav-item:hover:not(.active) { color: var(--neon); border-color: rgba(0,255,65,0.15); background: rgba(0,255,65,0.04); }
+    .sidebar-footer { margin-top: auto; padding: 16px 12px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); line-height: 1.7; font-family: 'Share Tech Mono', monospace; }
+
+    .main { margin-left: 240px; padding: 36px 44px; min-height: 100vh; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 36px; }
+    .page-title {
+      font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 900;
+      color: var(--neon); text-shadow: 0 0 20px rgba(0,255,65,0.7), 0 0 40px rgba(0,255,65,0.3);
+      letter-spacing: 0.05em;
+    }
+    .page-sub { color: var(--muted); font-size: 0.85rem; margin-top: 6px; font-family: 'Share Tech Mono', monospace; }
+    .page-sub::before { content: '> '; color: var(--neon); }
+
+    .btn-add {
+      display: flex; align-items: center; gap: 8px;
+      background: transparent; color: var(--neon);
+      border: 1px solid var(--neon); padding: 11px 22px; border-radius: var(--radius);
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; text-decoration: none;
+      box-shadow: 0 0 16px rgba(0,255,65,0.25), inset 0 0 16px rgba(0,255,65,0.05);
+      transition: all 0.2s; font-family: 'Orbitron', monospace; letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .btn-add:hover { background: rgba(0,255,65,0.12); box-shadow: 0 0 28px rgba(0,255,65,0.45); transform: translateY(-2px); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px 24px; position: relative; overflow: hidden; transition: all 0.25s;
+      animation: fadeUp 0.4s ease both;
+    }
+    .stat-card:hover { border-color: var(--neon); box-shadow: 0 0 20px rgba(0,255,65,0.15); }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+    .stat-card:nth-child(2)::before { background: var(--neon2); box-shadow: 0 0 8px var(--neon2); }
+    .stat-card:nth-child(3)::before { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(2) { animation-delay: 0.1s; }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stat-corner { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-top: 1px solid var(--neon); border-right: 1px solid var(--neon); }
+    .stat-corner-bl { position: absolute; bottom: 8px; left: 8px; width: 8px; height: 8px; border-bottom: 1px solid var(--neon); border-left: 1px solid var(--neon); }
+    .stat-label { font-size: 0.7rem; color: var(--neon); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; }
+    .stat-val { font-family: 'Orbitron', monospace; font-size: 2.5rem; font-weight: 900; color: var(--neon); margin: 8px 0 4px; text-shadow: 0 0 16px rgba(0,255,65,0.7); line-height: 1; }
+    .stat-trend { font-size: 0.78rem; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+
+    .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap input {
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px 12px 44px; color: var(--neon); font-size: 0.9rem;
+      font-family: 'Share Tech Mono', monospace; transition: all 0.2s;
+    }
+    .search-wrap input:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 12px rgba(0,255,65,0.2); }
+    .search-wrap input::placeholder { color: var(--muted); }
+    .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--neon); font-size: 14px; }
+    .btn-search { background: rgba(0,255,65,0.1); border: 1px solid var(--neon); color: var(--neon); padding: 12px 22px; border-radius: var(--radius); font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: 'Orbitron', monospace; letter-spacing: 0.08em; text-transform: uppercase; transition: all 0.2s; }
+    .btn-search:hover { background: rgba(0,255,65,0.18); box-shadow: 0 0 14px rgba(0,255,65,0.3); }
+    .btn-reset { background: rgba(255,56,96,0.1); border: 1px solid var(--red); color: var(--red); padding: 12px 18px; border-radius: var(--radius); font-size: 0.82rem; font-weight: 700; text-decoration: none; font-family: 'Orbitron', monospace; letter-spacing: 0.05em; }
+
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: fadeUp 0.4s 0.2s ease both; position: relative; }
+    .table-wrap::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--neon), transparent); }
+    .table-head { padding: 16px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .table-head-title { font-family: 'Orbitron', monospace; font-size: 0.85rem; font-weight: 700; color: var(--neon); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 8px rgba(0,255,65,0.5); }
+    .table-count { font-size: 0.75rem; color: var(--neon); background: rgba(0,255,65,0.08); border: 1px solid rgba(0,255,65,0.25); padding: 4px 12px; border-radius: 2px; font-family: 'Share Tech Mono', monospace; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { padding: 12px 18px; text-align: left; font-size: 0.68rem; font-weight: 700; color: var(--neon); letter-spacing: 0.15em; text-transform: uppercase; background: rgba(0,255,65,0.03); border-bottom: 1px solid var(--border); font-family: 'Share Tech Mono', monospace; }
+    tbody tr { border-bottom: 1px solid rgba(10,42,20,0.8); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(0,255,65,0.04); }
+    tbody td { padding: 14px 18px; font-size: 0.9rem; vertical-align: middle; }
+    .prod-name { font-weight: 700; color: var(--text); font-family: 'Rajdhani', sans-serif; letter-spacing: 0.03em; }
+    .prod-id { font-size: 0.7rem; color: var(--muted); margin-top: 3px; font-family: 'Share Tech Mono', monospace; }
+    .badge-cat { display: inline-block; padding: 3px 10px; border-radius: 2px; font-size: 0.72rem; font-weight: 700; background: rgba(0,229,255,0.08); color: var(--neon2); border: 1px solid rgba(0,229,255,0.25); font-family: 'Share Tech Mono', monospace; letter-spacing: 0.05em; }
+    .price { font-weight: 700; color: var(--gold); font-family: 'Share Tech Mono', monospace; font-size: 0.92rem; text-shadow: 0 0 8px rgba(255,215,0,0.4); }
+    .badge-stok { display: inline-block; padding: 3px 10px; border-radius: 2px; font-size: 0.72rem; font-weight: 700; font-family: 'Share Tech Mono', monospace; }
+    .stok-ok { background: rgba(0,255,65,0.08); color: var(--neon); border: 1px solid rgba(0,255,65,0.25); }
+    .stok-low { background: rgba(255,56,96,0.1); color: var(--red); border: 1px solid rgba(255,56,96,0.3); }
+    .actions { display: flex; gap: 8px; }
+    .btn-edit, .btn-del { padding: 6px 14px; border-radius: 2px; font-size: 0.75rem; font-weight: 700; cursor: pointer; border: none; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s; font-family: 'Orbitron', monospace; letter-spacing: 0.05em; }
+    .btn-edit { background: rgba(0,229,255,0.08); color: var(--neon2); border: 1px solid rgba(0,229,255,0.25); }
+    .btn-edit:hover { background: rgba(0,229,255,0.18); box-shadow: 0 0 10px rgba(0,229,255,0.3); }
+    .btn-del { background: rgba(255,56,96,0.08); color: var(--red); border: 1px solid rgba(255,56,96,0.25); }
+    .btn-del:hover { background: rgba(255,56,96,0.18); box-shadow: 0 0 10px rgba(255,56,96,0.3); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+    .empty-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.3; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .cursor::after { content: '_'; animation: blink 1s infinite; color: var(--neon); }
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo"><div class="logo-dot">⬡</div>PRODUK<span style="color:#fff">SYS</span></div>
+  <a href="/" class="nav-item active">► &nbsp;DASHBOARD</a>
+  <a href="/tambah" class="nav-item">+ &nbsp;TAMBAH DATA</a>
+  <div class="sidebar-footer">
+    // 220103148 TI22A5<br>
+    // <span style="color:var(--neon)"> DIDAN WAKHID NUR SAKTI</span><br>
+    // STATUS: <span style="color:var(--neon)">ONLINE</span>
+  </div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title cursor">MANAJEMEN PRODUK</div>
+      <div class="page-sub">kelola seluruh data produk & barang inventaris</div>
+    </div>
+    <a href="/tambah" class="btn-add">[ + ] TAMBAH</a>
+  </div>
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-corner"></div><div class="stat-corner-bl"></div>
+      <div class="stat-label">// TOTAL PRODUK</div>
+      <div class="stat-val">{{ produk|length }}</div>
+      <div class="stat-trend">↑ AKTIF TERSIMPAN</div>
+    </div>
+    <div class="stat-card" style="--neon:var(--neon2)">
+      <div class="stat-corner" style="border-color:var(--neon2)"></div><div class="stat-corner-bl" style="border-color:var(--neon2)"></div>
+      <div class="stat-label" style="color:var(--neon2)">// TOTAL STOK</div>
+      <div class="stat-val" style="color:var(--neon2);text-shadow:0 0 16px rgba(0,229,255,0.7)">{{ produk|sum(attribute='stok') }}</div>
+      <div class="stat-trend" style="color:#1a4a5a">UNIT TERSEDIA</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-corner" style="border-color:var(--red)"></div><div class="stat-corner-bl" style="border-color:var(--red)"></div>
+      <div class="stat-label" style="color:var(--red)">// STOK MENIPIS</div>
+      <div class="stat-val" style="color:var(--red);text-shadow:0 0 16px rgba(255,56,96,0.7)">{{ produk|selectattr('stok','le',5)|list|length }}</div>
+      <div class="stat-trend" style="color:#5a1a2a">⚠ STOK ≤ 5 UNIT</div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <form method="GET" action="/" style="display:flex;gap:10px;flex:1">
+      <div class="search-wrap">
+        <span class="search-icon">▶</span>
+        <input type="text" name="search" placeholder="SEARCH PRODUK / KATEGORI..." value="{{ search }}">
+      </div>
+      <button class="btn-search" type="submit">SCAN</button>
+      {% if search %}<a href="/" class="btn-reset">[X] RESET</a>{% endif %}
+    </form>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head">
+      <span class="table-head-title">// DATA_PRODUK.db</span>
+      <span class="table-count">{{ produk|length }} RECORDS</span>
+    </div>
+    <table>
+      <thead><tr><th>IDX</th><th>NAMA_PRODUK</th><th>KATEGORI</th><th>HARGA</th><th>STOK</th><th>CMD</th></tr></thead>
+      <tbody>
+        {% if produk %}
+          {% for p in produk %}
+          <tr>
+            <td style="color:var(--neon);font-family:'Share Tech Mono',monospace;font-size:0.8rem">{{ '%02d'|format(loop.index) }}</td>
+            <td><div class="prod-name">{{ p.nama }}</div><div class="prod-id">uid::{{ p.id }}</div></td>
+            <td><span class="badge-cat">{{ p.kategori }}</span></td>
+            <td><span class="price">Rp {{ "{:,.0f}".format(p.harga) }}</span></td>
+            <td><span class="badge-stok {% if p.stok <= 5 %}stok-low{% else %}stok-ok{% endif %}">{{ p.stok }} unit</span></td>
+            <td><div class="actions"><a href="/edit/{{ p.id }}" class="btn-edit">EDIT</a><a href="/hapus/{{ p.id }}" class="btn-del" onclick="return confirm('DELETE {{ p.nama }}?')">DEL</a></div></td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">▭</div><p>// NO RECORDS FOUND. INSERT NEW DATA.</p></div></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
